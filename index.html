@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0b0f17" />
+  <link rel="manifest" href="manifest.json" />
+  <title>NZ ⇄ AU Time</title>
+
+  <!-- Luxon for timezone-safe parsing/conversion -->
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/luxon/3.5.0/luxon.min.js"
+          integrity="sha512-lYJvMZ6lU6Nqk6g9f2bqv7n8m0gD6mQv8oZ6zqX5l1o8XqR5j1uQHc0b0S0mQv3g0oX5yq8l1h9dQfVY9i8p0w=="
+          crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
+  <style>
+    :root{
+      --bg:#0b0f17;
+      --card:#12192b;
+      --muted:#8fa3c8;
+      --text:#eaf0ff;
+      --accent:#6ee7ff;
+      --ring: rgba(110,231,255,.25);
+      --border: rgba(255,255,255,.08);
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius: 18px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: var(--sans);
+      color:var(--text);
+      background:
+        radial-gradient(1200px 600px at 20% 10%, rgba(110,231,255,.15), transparent 55%),
+        radial-gradient(900px 500px at 90% 20%, rgba(140,120,255,.12), transparent 55%),
+        var(--bg);
+      min-height:100vh;
+    }
+    .wrap{
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 24px 16px 40px;
+    }
+    header{
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-start;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    h1{
+      font-size: 20px;
+      margin:0;
+      letter-spacing:.2px;
+    }
+    .sub{
+      margin:6px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.35;
+    }
+    .pill{
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--muted);
+      background: rgba(255,255,255,.03);
+      white-space: nowrap;
+    }
+
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+      margin: 14px 0;
+      backdrop-filter: blur(8px);
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .row{
+      display:flex;
+      justify-content:space-between;
+      align-items:baseline;
+      gap: 10px;
+    }
+    .label{
+      color: var(--muted);
+      font-size: 12px;
+      letter-spacing: .2px;
+      text-transform: uppercase;
+    }
+    .time{
+      font-size: 24px;
+      font-family: var(--mono);
+      letter-spacing: .3px;
+      margin-top: 4px;
+    }
+    .date{
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .diff{
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 6px;
+    }
+
+    .controls{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .field{
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+    }
+    input[type="datetime-local"]{
+      width:100%;
+      padding: 12px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(0,0,0,.20);
+      color: var(--text);
+      outline: none;
+      font-family: var(--mono);
+      font-size: 14px;
+    }
+    input[type="datetime-local"]:focus{
+      border-color: rgba(110,231,255,.5);
+      box-shadow: 0 0 0 6px var(--ring);
+    }
+    .btns{
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px;
+    }
+    button{
+      appearance:none;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,.03);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-family: var(--sans);
+      font-size: 14px;
+      cursor:pointer;
+      transition: transform .04s ease, border-color .12s ease, background .12s ease;
+    }
+    button:active{ transform: translateY(1px); }
+    button.primary{
+      border-color: rgba(110,231,255,.45);
+      background: linear-gradient(180deg, rgba(110,231,255,.16), rgba(110,231,255,.08));
+    }
+    .hint{
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 8px;
+      line-height: 1.35;
+    }
+
+    @media (min-width: 640px){
+      .grid{ grid-template-columns: 1fr 1fr 1fr; }
+      .controls{ grid-template-columns: 1.25fr .75fr; align-items:end; }
+      .btns{ justify-content:flex-end; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>NZ ⇄ AU Time</h1>
+        <p class="sub">New Zealand time as the source, converted to NSW (Sydney) and QLD (Brisbane).</p>
+      </div>
+      <div class="pill" id="tzPill">Pacific/Auckland → Australia/Sydney, Australia/Brisbane</div>
+    </header>
+
+    <div class="card">
+      <div class="row">
+        <div>
+          <div class="label">Mode</div>
+          <div class="time" id="modeLabel">Live now</div>
+          <div class="date" id="modeSub">Updates every second</div>
+        </div>
+        <div style="text-align:right">
+          <div class="label">Reference</div>
+          <div class="time" id="refClock">—</div>
+          <div class="date" id="refDate">—</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="field">
+          <div class="label">Pick a NZ date/time</div>
+          <input id="picker" type="datetime-local" />
+          <div class="hint">This input is interpreted as <b>New Zealand</b> local time (Pacific/Auckland), then converted.</div>
+        </div>
+        <div class="btns">
+          <button class="primary" id="btnNow">Now</button>
+          <button id="btnMinus">−1h</button>
+          <button id="btnPlus">+1h</button>
+          <button id="btnClear">Clear</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="label">New Zealand (Auckland)</div>
+        <div class="time" id="nzTime">—</div>
+        <div class="date" id="nzDate">—</div>
+        <div class="diff" id="nzMeta">—</div>
+      </div>
+
+      <div class="card">
+        <div class="label">NSW (Sydney)</div>
+        <div class="time" id="nswTime">—</div>
+        <div class="date" id="nswDate">—</div>
+        <div class="diff" id="nswMeta">—</div>
+      </div>
+
+      <div class="card">
+        <div class="label">QLD (Brisbane)</div>
+        <div class="time" id="qldTime">—</div>
+        <div class="date" id="qldDate">—</div>
+        <div class="diff" id="qldMeta">—</div>
+      </div>
+    </div>
+
+    <p class="hint" style="margin-top:14px">
+      Tip: Install this to your phone home screen for an “app” feel (Safari/Chrome → Share → Add to Home Screen).
+    </p>
+  </div>
+
+  <script>
+    const { DateTime } = luxon;
+
+    const ZONES = {
+      NZ: "Pacific/Auckland",
+      NSW: "Australia/Sydney",
+      QLD: "Australia/Brisbane",
+    };
+
+    const els = {
+      modeLabel: document.getElementById("modeLabel"),
+      modeSub: document.getElementById("modeSub"),
+      refClock: document.getElementById("refClock"),
+      refDate: document.getElementById("refDate"),
+      picker: document.getElementById("picker"),
+      btnNow: document.getElementById("btnNow"),
+      btnMinus: document.getElementById("btnMinus"),
+      btnPlus: document.getElementById("btnPlus"),
+      btnClear: document.getElementById("btnClear"),
+
+      nzTime: document.getElementById("nzTime"),
+      nzDate: document.getElementById("nzDate"),
+      nzMeta: document.getElementById("nzMeta"),
+
+      nswTime: document.getElementById("nswTime"),
+      nswDate: document.getElementById("nswDate"),
+      nswMeta: document.getElementById("nswMeta"),
+
+      qldTime: document.getElementById("qldTime"),
+      qldDate: document.getElementById("qldDate"),
+      qldMeta: document.getElementById("qldMeta"),
+    };
+
+    let liveTimer = null;
+
+    function fmtTime(dt){
+      return dt.toFormat("HH:mm:ss");
+    }
+    function fmtDate(dt){
+      return dt.toFormat("EEE, d LLL yyyy");
+    }
+    function fmtOffset(dt){
+      // e.g. GMT+13
+      const minutes = dt.offset;
+      const sign = minutes >= 0 ? "+" : "-";
+      const abs = Math.abs(minutes);
+      const hh = String(Math.floor(abs / 60)).padStart(2, "0");
+      const mm = String(abs % 60).padStart(2, "0");
+      return `UTC${sign}${hh}:${mm}`;
+    }
+    function diffHours(fromDt, toDt){
+      // fromDt and toDt represent the same instant in different zones
+      // difference in offsets (hours)
+      const deltaMin = toDt.offset - fromDt.offset;
+      const deltaHr = deltaMin / 60;
+      const sign = deltaHr >= 0 ? "+" : "−";
+      const abs = Math.abs(deltaHr);
+      // show 0.5/0.75 if ever needed
+      return `${sign}${abs % 1 === 0 ? abs.toFixed(0) : abs.toFixed(2)}h vs NZ`;
+    }
+
+    function setCards(baseNz){
+      const nz = baseNz.setZone(ZONES.NZ);
+      const nsw = baseNz.setZone(ZONES.NSW);
+      const qld = baseNz.setZone(ZONES.QLD);
+
+      els.nzTime.textContent = fmtTime(nz);
+      els.nzDate.textContent = fmtDate(nz);
+      els.nzMeta.textContent = `${fmtOffset(nz)} · ${nz.isInDST ? "DST" : "Standard"}`;
+
+      els.nswTime.textContent = fmtTime(nsw);
+      els.nswDate.textContent = fmtDate(nsw);
+      els.nswMeta.textContent = `${fmtOffset(nsw)} · ${diffHours(nz, nsw)} · ${nsw.isInDST ? "DST" : "Standard"}`;
+
+      els.qldTime.textContent = fmtTime(qld);
+      els.qldDate.textContent = fmtDate(qld);
+      els.qldMeta.textContent = `${fmtOffset(qld)} · ${diffHours(nz, qld)} · ${qld.isInDST ? "DST" : "Standard"}`;
+    }
+
+    function startLive(){
+      stopLive();
+      els.modeLabel.textContent = "Live now";
+      els.modeSub.textContent = "Updates every second";
+      liveTimer = setInterval(() => {
+        const nowNz = DateTime.now().setZone(ZONES.NZ);
+        // Reference clock (NZ)
+        els.refClock.textContent = fmtTime(nowNz);
+        els.refDate.textContent = fmtDate(nowNz);
+        setCards(nowNz);
+      }, 250); // smoother than 1000ms, still light
+    }
+
+    function stopLive(){
+      if (liveTimer) clearInterval(liveTimer);
+      liveTimer = null;
+    }
+
+    function pickerHasValue(){
+      return !!els.picker.value;
+    }
+
+    function applyPicker(){
+      if (!pickerHasValue()) return;
+
+      stopLive();
+      els.modeLabel.textContent = "Picked time";
+      els.modeSub.textContent = "Interpreted as NZ local time";
+
+      // datetime-local gives "YYYY-MM-DDTHH:mm"
+      // Parse in NZ zone (critical bit)
+      const picked = DateTime.fromISO(els.picker.value, { zone: ZONES.NZ });
+      els.refClock.textContent = picked.toFormat("HH:mm");
+      els.refDate.textContent = fmtDate(picked);
+
+      // show cards based on this instant
+      setCards(picked);
+    }
+
+    function setPickerToNow(){
+      // Set picker UI to current NZ time, rounded to minute
+      const nowNz = DateTime.now().setZone(ZONES.NZ).startOf("minute");
+      els.picker.value = nowNz.toFormat("yyyy-LL-dd'T'HH:mm");
+      applyPicker();
+    }
+
+    function shiftPickerHours(delta){
+      if (!pickerHasValue()){
+        setPickerToNow();
+        return;
+      }
+      const picked = DateTime.fromISO(els.picker.value, { zone: ZONES.NZ }).plus({ hours: delta });
+      els.picker.value = picked.toFormat("yyyy-LL-dd'T'HH:mm");
+      applyPicker();
+    }
+
+    // Events
+    els.picker.addEventListener("input", applyPicker);
+    els.btnNow.addEventListener("click", () => setPickerToNow());
+    els.btnMinus.addEventListener("click", () => shiftPickerHours(-1));
+    els.btnPlus.addEventListener("click", () => shiftPickerHours(+1));
+    els.btnClear.addEventListener("click", () => {
+      els.picker.value = "";
+      startLive();
+    });
+
+    // Service worker registration
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js"));
+    }
+
+    // Kick off
+    startLive();
+  </script>
+</body>
+</html>
